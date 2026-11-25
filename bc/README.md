@@ -136,6 +136,8 @@ clog BC
 ├── stashLog … -1 <flow> -2 <phase> -3 <step> -I "msg"   log AND record to the stash
 ├── flow --check "…" --build "…"   run check then build steps, accumulating status
 ├── semver                     semantic-version helpers
+├── hugo list unresolved-refs [dir…]   [text][label] links inside a {{< >}}
+│                              shortcode whose [label]: is outside it (default dir content)
 └── linkerpath                 ldflags path for the SemVerJSON build variable
 ```
 

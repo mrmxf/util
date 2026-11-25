@@ -182,7 +182,7 @@ check:
             t="$(clog CI stack get type --stack "$s")"
             case "$t" in
               hugo)
-                clog BC stash log -1 check -2 lint -3 "$s" -I "lint $s (hugo): no linter configured yet"
+                clog BC stash log -1 check -2 lint -3 "$s" -I "lint $s (hugo): content is checked by the shortcode reference-link block"
                 ;;
               golang|golang-lib)
                 clog Check golang || ERR=1
@@ -208,6 +208,44 @@ check:
         catch: |
           clog BC stash log -1 check -2 lint -E "lint found issues"
           exit 1
+
+      # A [text][label] inside a paired angle-bracket shortcode cannot see a
+      # [label]: at the foot of the page - Hugo renders the shortcode's inner
+      # markdown on its own - so the link ships as literal brackets and nothing
+      # else warns. A block of its own because a try's output is captured: only
+      # catch can show the list. Like the other hugo content checks it fails a
+      # prod build and warns otherwise.
+      - name: hugo reference links in shortcodes
+        try: |
+          for s in $(clog CI stack list names --stack "${CLOG_STACK:-}"); do
+            [ "$(clog CI stack get type --stack "$s")" = hugo ] || continue
+            cdir="$(hugo config --format json 2>/dev/null | jq -r '.contentdir // empty' 2>/dev/null)"
+            cdir="${cdir:-content}"
+            [ -d "$cdir" ] || exit 0
+            refs="$(clog BC hugo list unresolved-refs "$cdir")" || { echo "the scan of $cdir/ failed"; exit 1; }
+            [ -z "$refs" ] && exit 0
+            printf '%s\n' "$refs"
+            exit 1
+          done
+          exit 0
+        ok: |
+          for s in $(clog CI stack list names --stack "${CLOG_STACK:-}"); do
+            [ "$(clog CI stack get type --stack "$s")" = hugo ] || continue
+            clog BC stash log -1 check -2 lint -3 hugo-refs -I "reference links in shortcodes all resolve"
+            break
+          done
+          true
+        catch: |
+          if printf '%s\n' "$STDOUTERR" | grep -q '^the scan of '; then
+            clog BC stash log -1 check -2 lint -3 hugo-refs -E "$STDOUTERR"
+            exit 1
+          fi
+          n="$(printf '%s\n' "$STDOUTERR" | grep -c ': \[' || true)"
+          lvl=-W; [ "$(clog CI mode)" = prod ] && lvl=-E
+          clog BC stash log -1 check -2 lint -3 hugo-refs $lvl "$n reference link(s) in a shortcode cannot resolve - copy each [label]: line inside the shortcode, before its closing tag:"
+          printf '%s\n' "$STDOUTERR"
+          [ "$lvl" = -E ] && exit 1
+          exit 0
 
 # ▬▬▬▬ test - one check phase, dispatched per stack ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
 #  The golang, golang-lib and container stacks all name `test` in their default
