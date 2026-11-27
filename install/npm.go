@@ -6,8 +6,11 @@ package install
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -112,5 +115,43 @@ func runNpmInstall(inst *InstallSpec, version string) error {
 	if version != "" && version != unknownVersion {
 		spec += "@" + version
 	}
-	return privileged(inst.Sudo, "npm", "install", "--global", spec)
+	sudo := inst.Sudo && geteuid() != 0 && !npmGlobalWritable()
+	if inst.Sudo && !sudo {
+		slog.Info("npm global folder is writable; installing without sudo")
+	}
+	return privileged(sudo, "npm", "install", "--global", spec)
+}
+
+// npmGlobalWritable reports whether the current user can write npm's global
+// folder. A recipe's sudo: true is for a system Node (/usr/lib/node_modules is
+// root's). Under nvm, or the Node that clog Install node unpacks, that folder
+// is the user's own: sudo is not needed, and it breaks the install anyway,
+// because sudo resets PATH, so it either cannot find npm or finds a system npm
+// and installs a second copy as root.
+func npmGlobalWritable() bool {
+	out, err := exec.Command("npm", "prefix", "--global").Output()
+	if err != nil {
+		return false // let sudo try, as before
+	}
+	return npmGlobalDirWritable(strings.TrimSpace(string(out)))
+}
+
+// npmGlobalDirWritable tests the folder npm install --global writes under
+// prefix: prefix/lib/node_modules, or the nearest parent of it that exists.
+func npmGlobalDirWritable(prefix string) bool {
+	if prefix == "" {
+		return false
+	}
+	for _, dir := range []string{filepath.Join(prefix, "lib", "node_modules"), filepath.Join(prefix, "lib"), prefix} {
+		if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+			f, err := os.CreateTemp(dir, ".clog-write-test-*")
+			if err != nil {
+				return false
+			}
+			_ = f.Close()
+			_ = os.Remove(f.Name())
+			return true
+		}
+	}
+	return false
 }

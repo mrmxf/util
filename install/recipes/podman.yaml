@@ -1,5 +1,6 @@
 podman:
   description: "Podman — daemonless container engine (macOS: run `podman machine init` after install)"
+  upstream: containers/podman  # apt/dnf lag it; clog says by how much
   check:
     name: "podman is installed"
     try:

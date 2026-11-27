@@ -98,6 +98,7 @@ func Run(entry ToolEntry, toolName string, platform Platform, dryRun bool) error
 	if err := runInstallStrategy(toolName, platform, version, osVal, archVal, dlSpec, instSpec); err != nil {
 		return err
 	}
+	noteUpstream(toolName, entry.Upstream, instSpec)
 
 	if len(postSteps) > 0 {
 		if err := RunPostInstall(postSteps); err != nil {

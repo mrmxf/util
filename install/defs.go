@@ -129,14 +129,18 @@ type PlatformEntry struct {
 // entry is loaded from that file (embedfs-first, then OS filesystem) and all
 // other fields come from the resolved file — full-replace semantics, no merge.
 type ToolEntry struct {
-	RecipePath  string                     `yaml:"recipepath,omitempty"`
-	Description string                     `yaml:"description,omitempty"`
-	Check       *check.Block               `yaml:"check,omitempty"`
-	Version     *VersionSpec               `yaml:"version,omitempty"`
-	Download    *DownloadSpec              `yaml:"download,omitempty"`
-	Install     *InstallSpec               `yaml:"install,omitempty"`
-	PostInstall []PostStep                 `yaml:"post-install,omitempty"`
-	Platforms   map[Platform]PlatformEntry `yaml:"platforms,omitempty"`
+	RecipePath  string        `yaml:"recipepath,omitempty"`
+	Description string        `yaml:"description,omitempty"`
+	Check       *check.Block  `yaml:"check,omitempty"`
+	Version     *VersionSpec  `yaml:"version,omitempty"`
+	Download    *DownloadSpec `yaml:"download,omitempty"`
+	Install     *InstallSpec  `yaml:"install,omitempty"`
+	PostInstall []PostStep    `yaml:"post-install,omitempty"`
+	// Upstream is the "owner/repo" whose GitHub releases are the project's own.
+	// After an apt-install or dnf-install, clog warns when the distro package is
+	// older than upstream's latest release (see upstream.go). Optional.
+	Upstream  string                     `yaml:"upstream,omitempty"`
+	Platforms map[Platform]PlatformEntry `yaml:"platforms,omitempty"`
 }
 
 // Manifest is the top-level index of all tools, loaded from index.yaml.

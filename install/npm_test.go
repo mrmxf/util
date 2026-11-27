@@ -80,3 +80,31 @@ func TestResolveNvmrc(t *testing.T) {
 		t.Errorf("missing .nvmrc with node-lts fallback = %q, %v", v, err)
 	}
 }
+
+// sudo: true must not reach npm when the global folder is the user's own
+// (nvm, clog Install node): sudo resets PATH and loses that npm.
+func TestNpmGlobalDirWritable(t *testing.T) {
+	prefix := t.TempDir()
+	if !npmGlobalDirWritable(prefix) {
+		t.Error("own prefix with no lib/ yet: want writable")
+	}
+	nm := filepath.Join(prefix, "lib", "node_modules")
+	if err := os.MkdirAll(nm, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !npmGlobalDirWritable(prefix) {
+		t.Error("own lib/node_modules: want writable")
+	}
+	if os.Geteuid() != 0 { // root writes anything
+		if err := os.Chmod(nm, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		defer os.Chmod(nm, 0o755)
+		if npmGlobalDirWritable(prefix) {
+			t.Error("read-only lib/node_modules: want not writable")
+		}
+	}
+	if npmGlobalDirWritable("") {
+		t.Error("empty prefix: want not writable")
+	}
+}
