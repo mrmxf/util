@@ -81,7 +81,7 @@ func init() {
 	Command.AddCommand(requireCmd)
 	modeCmd.Flags().BoolVar(&modeGetRequired, "required", false, "exit 1 when the key is missing or empty")
 	Command.AddCommand(modeCmd)
-	targetsCmd.Flags().StringVar(&targetsKindFlag, "kind", "", "only targets of this kind (container-registry|bucket|cloudflare-pages|github-pages|gitlab-pages|github-release|gitlab-release)")
+	targetsCmd.Flags().StringVar(&targetsKindFlag, "kind", "", "only targets of this kind (container-registry|bucket|cloudflare-pages|cloudflare-workers|github-pages|gitlab-pages|github-release|gitlab-release)")
 	// On targetGetCmd, not targetCmd: `get` is a real subcommand here (unlike
 	// `mode get`, where get is an argument), so a flag on the parent is one the
 	// only command that reads it can never be given.

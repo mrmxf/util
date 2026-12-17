@@ -74,6 +74,9 @@ type kindScan struct {
 	Vuln     string
 	Required bool // no default exists: `vuln:` must be written down
 	RefKey   string
+	// DefaultRef is used when the target's data has no RefKey: a kind whose
+	// subject is always the same place (the worktree, for Workers).
+	DefaultRef string
 }
 
 // kindScanDefaults. The Pages and bucket kinds deliberately have no default: a
@@ -88,6 +91,9 @@ var kindScanDefaults = map[string]kindScan{
 	KindGitLabPages:    {Required: true, RefKey: "dir"},
 	KindCloudflarePage: {Required: true, RefKey: "dir"},
 	KindBucket:         {Required: true, RefKey: "dir"},
+	// Workers are bundled by wrangler from the worktree and its lockfile at
+	// deploy time: that worktree is what ships, dependencies and all.
+	KindCloudflareWork: {Vuln: VulnRepo, RefKey: "scan-ref", DefaultRef: "."},
 }
 
 func boolOr(p *bool, def bool) bool {
@@ -209,6 +215,9 @@ func ArtifactScan(env Env, cfg Config, mode, name string) (ScanAxis, error) {
 		ref, err := TargetGet(env, cfg, mode, name, kd.RefKey, false)
 		if err != nil {
 			return ScanAxis{}, err
+		}
+		if strings.TrimSpace(ref) == "" {
+			ref = kd.DefaultRef
 		}
 		if strings.TrimSpace(ref) == "" {
 			return ScanAxis{}, fmt.Errorf(

@@ -216,8 +216,8 @@ Config - kind, the secrets the destination needs, and a block per mode:
   ci:
     targets:
       bucket:
-        kind: bucket        # container-registry | bucket | package
-                            # cloudflare-pages | github-pages | gitlab-pages
+        kind: bucket        # container-registry | bucket | github-release | gitlab-release
+                            # cloudflare-pages | cloudflare-workers | github-pages | gitlab-pages
         require: [AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY]
         modes: [dev, prod]  # optional; default: the modes that have a block
         dev:  {bucket: my-bucket, prefix: bin/dev}

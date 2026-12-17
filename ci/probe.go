@@ -76,6 +76,7 @@ var probers = map[string]Prober{
 	KindGitHubPages:    probeWebsite,
 	KindGitLabPages:    probeWebsite,
 	KindCloudflarePage: probeWebsite,
+	KindCloudflareWork: probeWorkers,
 	KindBucket:         probeBucket,
 	KindRegistry:       probeRegistry,
 	KindGitHubRelease:  probeRelease,

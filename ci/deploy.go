@@ -4,6 +4,7 @@
 package ci
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"log/slog"
@@ -55,6 +56,7 @@ var deployers = map[string]Deployer{
 	KindGitHubPages:    deployGitHubPages,
 	KindGitHubRelease:  deployGitHubRelease,
 	KindCloudflarePage: deployCloudflarePages,
+	KindCloudflareWork: deployCloudflareWorkers,
 	KindRegistry:       deployContainerRegistry,
 }
 
@@ -63,6 +65,16 @@ var deployers = map[string]Deployer{
 var execCommand = func(dir, name string, args ...string) (string, error) {
 	c := exec.Command(name, args...) //nolint:gosec // args are built from validated config
 	c.Dir = dir
+	out, err := c.CombinedOutput()
+	return strings.TrimSpace(string(out)), err
+}
+
+// execInput is execCommand with input on stdin (wrangler secret bulk reads its
+// values there, so no secret is ever written to a file or put in argv).
+var execInput = func(dir string, input []byte, name string, args ...string) (string, error) {
+	c := exec.Command(name, args...) //nolint:gosec // args are built from validated config
+	c.Dir = dir
+	c.Stdin = bytes.NewReader(input)
 	out, err := c.CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }

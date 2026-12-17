@@ -20,6 +20,7 @@ const (
 	KindRegistry       = "container-registry" // image push (+ optional webhook)
 	KindBucket         = "bucket"             // object store (S3-compatible)
 	KindCloudflarePage = "cloudflare-pages"
+	KindCloudflareWork = "cloudflare-workers" // a site: ordered Workers, deployed with wrangler
 	KindGitHubPages    = "github-pages"
 	KindGitLabPages    = "gitlab-pages"
 	KindGitHubRelease  = "github-release" // release assets, published with gh
@@ -30,7 +31,7 @@ const (
 // source tree was never settled, no repo used it, and a kind whose scan
 // subject is unknowable is a kind that cannot have an honest default.
 var knownKinds = []string{
-	KindRegistry, KindBucket, KindCloudflarePage,
+	KindRegistry, KindBucket, KindCloudflarePage, KindCloudflareWork,
 	KindGitHubPages, KindGitLabPages,
 	KindGitHubRelease, KindGitLabRelease,
 }

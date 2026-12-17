@@ -73,8 +73,8 @@ MODE -> INFISICAL (clog CI mode decides; see clog CI mode --help)
       prod: {base-url: "https://example.com/"}       # hugo-flags unset = hugo's defaults per mode
     targets:                                 # deploy destinations: clog CI target list / target get
       bucket:
-        kind: bucket                         # container-registry | bucket | package
-                                             # cloudflare-pages | github-pages | gitlab-pages
+        kind: bucket                         # container-registry | bucket | github-release | gitlab-release
+                                             # cloudflare-pages | cloudflare-workers | github-pages | gitlab-pages
         require: [AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY]   # secrets this destination needs
         # modes: [prod]                      # optional; default: the modes with a data block
         dev:  {bucket: "<s3-bucket>", prefix: "bin/dev"}
@@ -85,6 +85,21 @@ MODE -> INFISICAL (clog CI mode decides; see clog CI mode --help)
         modes: [prod]
         require: [DOCKER_PAT]                # used through a temp auth file, never argv
         prod: {image: "docker.io/<ns>/<name>:{tag}", also-tags: [latest], user: "<ns>"}
+      site:                                  # a composable site: ordered Workers (web + the ones it uses)
+        kind: cloudflare-workers             # each: a wrangler project; deployed with wrangler, in order
+        require: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID]
+        prod:
+          workers:
+            - {dir: admin, secrets: [ADMIN_USERS], migrate: [ADMIN_DB],
+               live: {url: "https://example.org/admin/health", json: ["adminDb=true"]}}
+            - dir: web
+              name: web                      # optional: --name (else the config's)
+              routes: ["example.org/*"]      # optional: --route; preflighted (DNS, custom domains, owner)
+              vars: ["CANONICAL_HOST=example.org", "SITE_VERSION={tag}", "FROM=${SENDER:-x@example.org}"]
+              before: ./check.sh             # optional: the repo's own preflight
+              seed: ./load.sh https://example.org  # optional: after migrations, before the upload
+              live: [{url: "https://example.org/", header: "x-site-worker: web"}]
+                                             # CLOG_TAKEOVER=1 to move routes from another Worker
     require:                                 # extra checks, merged with the target's require
       deploy: {optional: [HOOK_SLACK]}
     infisical:
