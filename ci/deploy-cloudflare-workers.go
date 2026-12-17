@@ -52,7 +52,7 @@ import (
 // / ${NAME:-default} from the environment (the secret store's values, under
 // `clog CI run`). A ${NAME} with no value and no default is an error.
 //
-// A new version can take ~30 s to reach every edge, and the old one keeps
+// A new version can take a minute or more to reach every edge, and the old one keeps
 // answering until then: a live check that only names the Worker passes on the
 // OLD code. Check something the new version alone answers with, e.g. a var
 // echoed as a header: vars: ["VERSION={tag}"], live: [{header: "x-version: {tag}"}].
@@ -695,7 +695,7 @@ var liveGet = func(u string) (int, http.Header, string, error) {
 }
 
 var (
-	liveAttempts = 6
+	liveAttempts = 30 // ~2.5 min: a new version reached every edge in 30-60 s in practice
 	liveWait     = 5 * time.Second
 	sleep        = time.Sleep
 )
